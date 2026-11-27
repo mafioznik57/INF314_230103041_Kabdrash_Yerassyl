@@ -1,0 +1,164 @@
+{
+  "instructor": "Instructor - Sufyan bin Uzayr",
+  "student_name": "Kabdrash Yerassyl",
+  "student_id": 230103041,
+  "omp_layer": "omp",
+  "cpu_cores": 8,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_version": "3.13.7",
+  "parameters": {
+    "N_T1": 4787456,
+    "BINS_T1": 48,
+    "ITERS_T2": 36580000,
+    "PAD_STRIDE": 16,
+    "ROWS_T3": 14352,
+    "SKEW_MOD": 44,
+    "GRID_H": 416,
+    "GRID_W": 544,
+    "OMEGA_SOR": 1.765
+  },
+  "results": {
+    "task1": {
+      "buggy_lost_counts_10_runs": [
+        3163984,
+        3121987,
+        3053993,
+        3136971,
+        3148056,
+        3136803,
+        2946802,
+        3106899,
+        3065736,
+        3131700
+      ],
+      "buggy_max_bin_discrepancy": 66381,
+      "safe_by_threads": {
+        "1": {
+          "seconds": 2.1539353000116535,
+          "worker_hits": [
+            4787456
+          ],
+          "hist_exact": true,
+          "weighted_max_abs_error": 0.0
+        },
+        "2": {
+          "seconds": 0.03951190004590899,
+          "worker_hits": [
+            2393728,
+            2393728
+          ],
+          "hist_exact": true,
+          "weighted_max_abs_error": 3.14321368932724e-09
+        },
+        "4": {
+          "seconds": 0.0361955999978818,
+          "worker_hits": [
+            1196864,
+            1196864,
+            1196864,
+            1196864
+          ],
+          "hist_exact": true,
+          "weighted_max_abs_error": 3.259629011154175e-09
+        },
+        "8": {
+          "seconds": 0.026512600015848875,
+          "worker_hits": [
+            598432,
+            598432,
+            598432,
+            598432,
+            598432,
+            598432,
+            598432,
+            598432
+          ],
+          "hist_exact": true,
+          "weighted_max_abs_error": 2.8230715543031693e-09
+        }
+      },
+      "diagnosis": "The starter histogram has a read-modify-write race: two OpenMP workers can read the same bin, increment locally, and overwrite one another, losing counts. The weighted-sum update has the same race and can lose contributions as well. Thread-private rows remove simultaneous writes because each worker updates only its own histogram and weighted-sum row. The rows are merged after the parallel region in a fixed worker-index order, while worker counters prove participation. Floating-point addition is not associative, so changing how values are partitioned among workers can change the final low-order bits even if integer increments are made atomic."
+    },
+    "task2": {
+      "unpadded_seconds": {
+        "1": 0.06449869996868074,
+        "2": 0.05465939996065572,
+        "4": 0.056384700001217425,
+        "8": 0.05634549999376759
+      },
+      "padded_seconds": {
+        "1": 0.05376050004269928,
+        "2": 0.05024460004642606,
+        "4": 0.051994799985550344,
+        "8": 0.13721650000661612
+      },
+      "speedup_8_threads": 0.41063210321682014,
+      "diagnosis": "False sharing occurs when different cores modify distinct variables that occupy the same 64-byte cache line. The variables are logically independent, but a core must obtain exclusive ownership of the whole line before writing. Under the MESI coherence protocol, ownership transfers invalidate other cores' shared copies, creating repeated cache-line ping-pong and delaying useful work. Padding each worker's state row so active slots are separated by at least eight int64 values reduces this coherence traffic. The update remains inside the hot loop in both kernels so the benchmark isolates the effect of memory layout rather than eliminating the writes.",
+      "pad_stride": 16
+    },
+    "task3": {
+      "static_seconds": 0.03477930004009977,
+      "balanced_seconds": 0.026614899979904294,
+      "static_load_imbalance": 1.0109031068783392,
+      "balanced_load_imbalance": 1.0045174444604459,
+      "max_abs_output_difference": 0.0,
+      "static_worker_ops": [
+        1187169,
+        1184029,
+        1196049,
+        1193749,
+        1189449,
+        1183149,
+        1192801,
+        1194909
+      ],
+      "balanced_worker_ops": [
+        1192761,
+        1190725,
+        1190385,
+        1188637,
+        1191057,
+        1189077,
+        1191265,
+        1187397
+      ],
+      "diagnosis": "The static loop assigns contiguous row ranges, but row cost grows quadratically with a pseudo-random factor, so some workers receive much more work and become barrier stragglers. The balanced kernel uses a deterministic multiplicative permutation whose multiplier is coprime to the row count, so every row is visited exactly once while costly rows are distributed across the OpenMP iteration space. This deterministic interleaving approximates fine-grained chunk stealing without an unsafe shared cursor or a lock in the hot path. Per-worker padded operation counters measure the actual work assigned to each worker, and the output is written back at its original row index."
+    },
+    "task4": {
+      "sweeps": 600,
+      "omega": 1.765,
+      "runs": {
+        "1": {
+          "seconds": 0.2846002000151202,
+          "max_delta": 0.051140130092782954,
+          "max_abs_diff_vs_1_thread": 0.0,
+          "speedup_vs_1_thread": 1.0
+        },
+        "2": {
+          "seconds": 0.16955239995149896,
+          "max_delta": 0.051140130092782954,
+          "max_abs_diff_vs_1_thread": 0.0,
+          "speedup_vs_1_thread": 1.6785383167476902
+        },
+        "4": {
+          "seconds": 0.1403528000228107,
+          "max_delta": 0.051140130092782954,
+          "max_abs_diff_vs_1_thread": 0.0,
+          "speedup_vs_1_thread": 2.0277486446217377
+        },
+        "8": {
+          "seconds": 0.18248929997207597,
+          "max_delta": 0.051140130092782954,
+          "max_abs_diff_vs_1_thread": 0.0,
+          "speedup_vs_1_thread": 1.5595445873191962
+        }
+      },
+      "grid_shape": [
+        416,
+        544
+      ],
+      "final_grid_sum": 2619024.8118476267
+    }
+  },
+  "verification_digest": "2F2C7520F54BA64335AF"
+}
